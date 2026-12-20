@@ -1,0 +1,51 @@
+# OutcomeIQ - .gitignore
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+*.local
+
+# R Engine
+r-engine/.Rhistory
+r-engine/.RData
+r-engine/renv/library/
+r-engine/renv/local/
+r-engine/renv/staging/
+r-engine/models/*.rds
+r-engine/models/latest_metrics.json
+
+# Local Database & Storage
+.pgdata/
+storage/ocr-uploads/*
+!storage/ocr-uploads/.gitkeep
+storage/reports/*
+!storage/reports/.gitkeep
+storage/datasets/*
+!storage/datasets/.gitkeep
+storage/mappings/*
+!storage/mappings/.gitkeep
+storage/ml-artifacts/*
+!storage/ml-artifacts/.gitkeep
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/

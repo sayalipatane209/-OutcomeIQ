@@ -1,0 +1,81 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: outcomeiq-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-outcomeiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-outcomeiq_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-outcomeiq}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U outcomeiq -d outcomeiq"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  r-engine:
+    build:
+      context: ./r-engine
+      dockerfile: Dockerfile
+    container_name: outcomeiq-r-engine
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./r-engine/models:/app/models
+      - ./datasets:/app/datasets
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: outcomeiq-backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      ENABLE_DEMO_ACCOUNTS: ${ENABLE_DEMO_ACCOUNTS:-true}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production-64-characters-long-secret-key}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-outcomeiq}:${POSTGRES_PASSWORD:-outcomeiq_dev}@postgres:5432/${POSTGRES_DB:-outcomeiq}
+      R_ENGINE_URL: http://r-engine:8001
+      STORAGE_MODE: ${STORAGE_MODE:-local}
+      LOCAL_STORAGE_ROOT: /app/storage
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-outcomeiq-private}
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      r-engine:
+        condition: service_healthy
+    volumes:
+      - ./storage:/app/storage
+      - ./datasets:/app/datasets
+      - ./sample-results:/app/sample-results
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: outcomeiq-frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
